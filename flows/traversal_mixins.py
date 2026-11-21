@@ -814,6 +814,135 @@ class AnglprimMixin:
                     if val:
                         self._classify(val, STATE_TERMINAL, path + [f"DR_MAIN.{col}={val}"], "DR_MAIN", col)
 
+    def _dr_front_branch_drawer_system(self, name, path):
+        if not name:
+            return
+        rows = query(
+            "SELECT SET_FRONT, THKSTR, PART_INFO, PART_DEF, "
+            "CONNSIT_PULL, CONNSIT_PULL2, CONNSIT_PULL3 "
+            "FROM dbo.[DR_FRONT] WHERE NAME = ? "
+            "AND NULLIF(LTRIM(RTRIM(INORDER)), N'') IS NULL",
+            (name,)
+        )
+        for row in rows:
+            self._dr_main_branch_drawer_system(name, path)
+            self._dr_part_branch(name, path)
+
+            if not self._int_in(row.get("SET_FRONT"), (1,)):
+                continue
+
+            thkstr = normalize(row.get("THKSTR"))
+            if thkstr:
+                self._classify(thkstr, STATE_TERMINAL, path + [f"DR_FRONT.THKSTR={thkstr}"],
+                               "DR_FRONT", "THKSTR")
+
+            part_info = normalize(row.get("PART_INFO"))
+            if part_info:
+                self._generic_branch(part_info, STATE_IDENT, path + [f"DR_FRONT.PART_INFO={part_info}"])
+
+            part_def = normalize(row.get("PART_DEF"))
+            if part_def:
+                self._resolve_then(part_def, path + [f"DR_FRONT.PART_DEF={part_def}"], self._kms_branch)
+
+            for col in ("CONNSIT_PULL", "CONNSIT_PULL2", "CONNSIT_PULL3"):
+                val = normalize(row.get(col))
+                if val:
+                    self._resolve_then(val, path + [f"DR_FRONT.{col}={val}"], self._griff_branch)
+
+    def _dr_main_branch_drawer_system(self, name, path):
+        if not name:
+            return
+        rows = query(
+            "SELECT TYPE, DR_X, DR_Z, DRDS_BEFR, DRDS_TEFR, "
+            "IGNORE_DRDSTOSH, DRDS_TOSH, IGNORE_DRDSBOSH, DRDS_BOSH, "
+            "DRMANINFO, CONNSIT_SLIDE "
+            "FROM dbo.[DR_MAIN] WHERE NAME = ?",
+            (name,)
+        )
+        for row in rows:
+            for col in ("DRDS_BEFR", "DRDS_TEFR"):
+                val = normalize(row.get(col))
+                if val:
+                    self._classify(val, STATE_TERMINAL, path + [f"DR_MAIN.{col}={val}"], "DR_MAIN", col)
+
+            if self._int_in(row.get("IGNORE_DRDSTOSH"), (0,)):
+                val = normalize(row.get("DRDS_TOSH"))
+                if val:
+                    self._classify(val, STATE_TERMINAL, path + [f"DR_MAIN.DRDS_TOSH={val}"], "DR_MAIN", "DRDS_TOSH")
+
+            if self._int_in(row.get("IGNORE_DRDSBOSH"), (0,)):
+                val = normalize(row.get("DRDS_BOSH"))
+                if val:
+                    self._classify(val, STATE_TERMINAL, path + [f"DR_MAIN.DRDS_BOSH={val}"], "DR_MAIN", "DRDS_BOSH")
+
+            drmaninfo = normalize(row.get("DRMANINFO"))
+            if drmaninfo:
+                self._generic_branch(drmaninfo, STATE_IDENT, path + [f"DR_MAIN.DRMANINFO={drmaninfo}"])
+
+            connsit_slide = normalize(row.get("CONNSIT_SLIDE"))
+            if connsit_slide:
+                self._classify(connsit_slide, STATE_CONNECTIONS,
+                               path + [f"DR_MAIN.CONNSIT_SLIDE={connsit_slide}"],
+                               "DR_MAIN", "CONNSIT_SLIDE")
+
+            if self._int_in(row.get("TYPE"), (3,)):
+                for col in ("DR_X", "DR_Z"):
+                    val = normalize(row.get(col))
+                    if val:
+                        self._classify(val, STATE_TERMINAL, path + [f"DR_MAIN.{col}={val}"], "DR_MAIN", col)
+
+    def _dr_part_branch(self, name, path):
+        if not name:
+            return
+        rows = query(
+            "SELECT SET_BOTTOM, INFO_BOT, THK_BOT, "
+            "SET_FRONT, INFO_FRONT, THK_FRONT, "
+            "PART_BACK, INFO_BACK, THK_BACK, "
+            "PART_BOT, PART_FRONT "
+            "FROM dbo.[DR_PART] WHERE NAME = ? "
+            "AND NULLIF(LTRIM(RTRIM(INORDER)), N'') IS NULL",
+            (name,)
+        )
+        for row in rows:
+            if self._int_in(row.get("SET_BOTTOM"), (1,)):
+                info_bot = normalize(row.get("INFO_BOT"))
+                if info_bot:
+                    self._generic_branch(info_bot, STATE_IDENT, path + [f"DR_PART.INFO_BOT={info_bot}"])
+
+                thk_bot = normalize(row.get("THK_BOT"))
+                if thk_bot:
+                    self._classify(thk_bot, STATE_TERMINAL, path + [f"DR_PART.THK_BOT={thk_bot}"],
+                                   "DR_PART", "THK_BOT")
+
+            if self._int_in(row.get("SET_FRONT"), (1,)):
+                info_front = normalize(row.get("INFO_FRONT"))
+                if info_front:
+                    self._generic_branch(info_front, STATE_IDENT, path + [f"DR_PART.INFO_FRONT={info_front}"])
+
+                thk_front = normalize(row.get("THK_FRONT"))
+                if thk_front:
+                    self._classify(thk_front, STATE_TERMINAL, path + [f"DR_PART.THK_FRONT={thk_front}"],
+                                   "DR_PART", "THK_FRONT")
+
+            part_back = normalize(row.get("PART_BACK"))
+            if part_back:
+                info_back = normalize(row.get("INFO_BACK"))
+                if info_back:
+                    self._generic_branch(info_back, STATE_IDENT, path + [f"DR_PART.INFO_BACK={info_back}"])
+
+                thk_back = normalize(row.get("THK_BACK"))
+                if thk_back:
+                    self._classify(thk_back, STATE_TERMINAL, path + [f"DR_PART.THK_BACK={thk_back}"],
+                                   "DR_PART", "THK_BACK")
+
+            for col in ("PART_BOT", "PART_FRONT"):
+                val = normalize(row.get(col))
+                if val:
+                    self._resolve_then(val, path + [f"DR_PART.{col}={val}"], self._kms_branch)
+
+            if part_back:
+                self._resolve_then(part_back, path + [f"DR_PART.PART_BACK={part_back}"], self._kms_branch)
+
     def _dranglzone_branch(self, name, path):
         if not name:
             return
