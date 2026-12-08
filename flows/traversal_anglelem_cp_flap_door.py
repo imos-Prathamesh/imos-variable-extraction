@@ -23,7 +23,7 @@ class TraversalAnglelemCpFlapDoor(AnglprimMixin, ConnectionTreeMixin, BaseTraver
 
     def run(self) -> ExtractionResult:
         select_cols = ", ".join(
-            f"ae.[{c}]" for c in ["PARTTYPE", "DOOR_CATEGORY", "MANINFO", "CPNAME"] + _TERMINAL_COLS
+            f"ae.[{c}]" for c in ["PARTTYPE", "DOOR_CATEGORY", "FLAGS", "MANINFO", "CPNAME"] + _TERMINAL_COLS
         )
         rows = query(
             f"SELECT {select_cols} "
@@ -48,7 +48,8 @@ class TraversalAnglelemCpFlapDoor(AnglprimMixin, ConnectionTreeMixin, BaseTraver
                     self._classify(val, STATE_TERMINAL, path + [f"anglelem.{col}={val}"], "anglelem", col)
 
             parttype = (normalize(row.get("PARTTYPE")) or "").upper()
-            if parttype == "D" and self._int_in(row.get("DOOR_CATEGORY"), (1,)):
+            if parttype == "D" and (self._int_in(row.get("DOOR_CATEGORY"), (0, 1))
+                                    or self._int_in(row.get("FLAGS"), (1,))):
                 cpname = normalize(row.get("CPNAME"))
                 if cpname:
                     self._classify(cpname, STATE_DOOR_FLAP, path + [f"anglelem.CPNAME={cpname}"],

@@ -1198,7 +1198,7 @@ class AnglprimMixin:
         if not name:
             return
         rows = query(
-            "SELECT CONNECTID FROM dbo.[CPCONNLIST] WHERE NAME = ? AND TYPE = 4",
+            "SELECT CONNECTID FROM dbo.[CPCONNLIST] WHERE NAME = ? AND TYPE = 5",
             (name,)
         )
         for row in rows:
@@ -1333,7 +1333,7 @@ class AnglprimMixin:
                     if val:
                         self._classify(val, STATE_TERMINAL, path + [f"DOOR.{col}={val}"], "DOOR", col)
 
-            if self._int_in(row.get("NOD"), (1,)) and self._int_in(row.get("DJOIN"), (1,)):
+            if self._int_in(row.get("NOD"), (1,)) and self._int_in(row.get("DJOIN"), (0, 1)):
                 info = normalize(row.get("CPINFO"))
                 if info:
                     self._generic_branch(info, STATE_IDENT, path + [f"DOOR.CPINFO={info}"])
@@ -1364,7 +1364,7 @@ class AnglprimMixin:
                     if val:
                         self._classify(val, STATE_TERMINAL, path + [f"DOOR.{col}={val}"], "DOOR", col)
 
-            if self._int_in(row.get("NOD"), (1,)) and self._int_in(row.get("DJOIN"), (2,)):
+            if self._int_in(row.get("NOD"), (1,)) and self._int_in(row.get("DJOIN"), (2, 3)):
                 info = normalize(row.get("CPINFO"))
                 if info:
                     self._generic_branch(info, STATE_IDENT, path + [f"DOOR.CPINFO={info}"])

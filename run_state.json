@@ -1,10 +1,8 @@
 {
   "mode": "single",
-  "article": "DRAWERUNIT",
+  "article": "B1DFID_71",
   "articles": [],
-  "wf_mode": "multi",
-  "workflow": "\u2014 All Flows \u2014",
-  "workflows": [
-    "DRAWERSING_DRAWER_SYSTEM"
-  ]
+  "wf_mode": "single",
+  "workflow": "anglelem_cp_flap_door",
+  "workflows": []
 }
